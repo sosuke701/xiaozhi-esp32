@@ -303,7 +303,13 @@ private:
     }
 
     void InitializeTouch() {
-        esp_lcd_panel_io_i2c_config_t io_cfg = ESP_LCD_TOUCH_IO_I2C_SPD2010_CONFIG();
+        esp_lcd_panel_io_i2c_config_t io_cfg = {};
+        io_cfg.dev_addr = 0x53;
+        io_cfg.scl_speed_hz = 400000;
+        io_cfg.control_phase_bytes = 1;
+        io_cfg.dc_bit_offset = 0;
+        io_cfg.lcd_cmd_bits = 16;
+        io_cfg.flags.disable_control_phase = 1;
         esp_lcd_panel_io_handle_t tp_io = nullptr;
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus_, &io_cfg, &tp_io));
 
