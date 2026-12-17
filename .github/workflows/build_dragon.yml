@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           source "$IDF_PATH/export.sh"
-          python scripts/build.py esp32-s3-touch-lcd-1.46
+          python scripts/build.py waveshare/esp32-s3-touch-lcd-1.46
       - uses: actions/upload-artifact@v4
         with:
           name: dragon-firmware
