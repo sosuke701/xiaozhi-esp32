@@ -6,6 +6,8 @@
 
 #define AUDIO_INPUT_SAMPLE_RATE  16000
 #define AUDIO_OUTPUT_SAMPLE_RATE 24000
+// 喇叭數位增益（倍數）。1.0＝不放大；2.0＝約 +6dB；太大會破音，建議 1.5～2.5
+#define AUDIO_OUTPUT_GAIN        2.0f
 
 #define BOOT_BUTTON_GPIO        GPIO_NUM_0
 #define PWR_BUTTON_GPIO         GPIO_NUM_6

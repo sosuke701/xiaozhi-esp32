@@ -19,6 +19,8 @@
 #include <iot_button.h>
 #include <esp_lcd_touch_spd2010.h>
 #include <algorithm>
+#include <cmath>
+#include <vector>
 #include <string>
 #include "mcp_server.h"
 
@@ -65,6 +67,31 @@ public:
         DisplayLockGuard lock(this);
         lv_display_add_event_cb(display_, rounder_event_cb, LV_EVENT_INVALIDATE_AREA, NULL);
     }
+};
+
+// 數位增益喇叭：先放大再柔和限幅，再交給原本的音量處理（音量 100 時＝剛好放大 AUDIO_OUTPUT_GAIN 倍）
+class BoostCodec : public NoAudioCodecSimplex {
+public:
+    using NoAudioCodecSimplex::NoAudioCodecSimplex;
+
+protected:
+    int Write(const int16_t* data, int samples) override {
+        if (boost_buf_.size() < (size_t)samples) boost_buf_.resize(samples);
+        constexpr float kKnee = 22000.0f;          // 超過這個振幅開始柔和壓縮
+        constexpr float kMax = 32700.0f;
+        for (int i = 0; i < samples; i++) {
+            float v = (float)data[i] * AUDIO_OUTPUT_GAIN;
+            float a = v < 0 ? -v : v;
+            if (a > kKnee) {
+                a = kKnee + (kMax - kKnee) * tanhf((a - kKnee) / (kMax - kKnee));
+            }
+            boost_buf_[i] = (int16_t)(v < 0 ? -a : a);
+        }
+        return NoAudioCodecSimplex::Write(boost_buf_.data(), samples);
+    }
+
+private:
+    std::vector<int16_t> boost_buf_;
 };
 
 class CustomBoard : public WifiBoard {
@@ -303,8 +330,9 @@ private:
     }
 
     void InitializeTouch() {
+        // 不用元件附的設定巨集（新版 IDF 的欄位順序和它不合），改成逐欄位指定
         esp_lcd_panel_io_i2c_config_t io_cfg = {};
-        io_cfg.dev_addr = 0x53;
+        io_cfg.dev_addr = 0x53;              // SPD2010 觸控的 I2C 位址
         io_cfg.scl_speed_hz = 400000;
         io_cfg.control_phase_bytes = 1;
         io_cfg.dc_bit_offset = 0;
@@ -476,7 +504,7 @@ public:
     }
 
     virtual AudioCodec* GetAudioCodec() override {
-        static NoAudioCodecSimplex audio_codec(AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
+        static BoostCodec audio_codec(AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
             AUDIO_I2S_SPK_GPIO_BCLK, AUDIO_I2S_SPK_GPIO_LRCK, AUDIO_I2S_SPK_GPIO_DOUT, I2S_STD_SLOT_LEFT, AUDIO_I2S_MIC_GPIO_SCK, AUDIO_I2S_MIC_GPIO_WS, AUDIO_I2S_MIC_GPIO_DIN, I2S_STD_SLOT_RIGHT); // I2S_STD_SLOT_LEFT / I2S_STD_SLOT_RIGHT / I2S_STD_SLOT_BOTH
 
         return &audio_codec;
