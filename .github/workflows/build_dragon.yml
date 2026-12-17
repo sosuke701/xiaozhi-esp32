@@ -1,0 +1,24 @@
+# 放到你的 xiaozhi-esp32 fork 的 .github/workflows/build_dragon.yml
+# 並把整個 waveshare-146 資料夾放在 fork 的根目錄。
+# 到 Actions 頁面選 "Build dragon desk" → Run workflow，完成後下載 merged-binary.bin。
+name: Build dragon desk
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dragon features
+        run: python3 waveshare-146/install_146.py .
+      - name: Build firmware
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          python scripts/build.py esp32-s3-touch-lcd-1.46
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dragon-firmware
+          path: build/merged-binary.bin
+          if-no-files-found: error
