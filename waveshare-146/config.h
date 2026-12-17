@@ -98,7 +98,7 @@
 #define DRAGON_LED_MAX_PERCENT 80   // 亮度上限：全部燈約 80 顆，全白約 1.2 A，限制在 80% 約 1 A
 
 // ===== 待機時鐘、自動調暗、生日彩蛋 =====
-#define DRAGON_TZ                 "CST-8"  // 台灣時間（UTC+8）
+#define DRAGON_TZ                 "UTC0"   // 小智伺服器已把系統時間換成當地時間，所以這裡不能再加時區
 #define DRAGON_BIRTHDAY_MONTH     3        // 收禮人生日：3 月
 #define DRAGON_BIRTHDAY_DAY       8        // 8 日
 #define DRAGON_CLOCK_AFTER_SEC    15       // 待機幾秒後顯示時鐘
